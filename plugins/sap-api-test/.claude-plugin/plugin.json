@@ -1,0 +1,7 @@
+{
+  "name": "sap-api-test",
+  "version": "1.0.0",
+  "description": "OData API tests for Implico SAP systems (OID / OKE) from JSON test files - a Postman replacement with CSRF, ETag, deep create, cleanup and write confirmation.",
+  "author": { "name": "Implico SAP Product Delivery" },
+  "keywords": ["sap", "odata", "rap", "api-test", "postman"]
+}

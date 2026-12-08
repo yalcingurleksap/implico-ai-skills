@@ -1,0 +1,25 @@
+{
+  "systems": {
+    "oid100": {
+      "description": "OID development client 100",
+      "url": "http://OIDCLNT100.dest",
+      "client": "100",
+      "language": "EN",
+      "allowWrite": false
+    },
+    "oid200": {
+      "description": "OID test client 200",
+      "url": "http://OIDCLNT200.dest",
+      "client": "200",
+      "language": "EN",
+      "allowWrite": true
+    },
+    "oke200": {
+      "description": "OKE (downport system) client 200",
+      "url": "http://OKECLNT200.dest",
+      "client": "200",
+      "language": "EN",
+      "allowWrite": false
+    }
+  }
+}

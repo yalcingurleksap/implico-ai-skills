@@ -1,0 +1,95 @@
+{
+  "name": "POS Web API (/ICO/RNWA_POSV4)",
+  "system": "oid200",
+  "service": "/sap/opu/odata4/ico/rnwa_posv4/srvd_a2x/ico/rnwa_pos/0001/",
+  "stopOnFailure": true,
+  "variables": {
+    "top": 5,
+    "docType": "BP_CARDS",
+    "sourceId": "BP_POS",
+    "sourceType": "BP_CARDS",
+    "today": "2026-12-07"
+  },
+  "steps": [
+    {
+      "name": "metadata",
+      "method": "GET",
+      "path": "$metadata",
+      "expect": {
+        "status": 200,
+        "contains": ["PosHeader", "PosLocation", "SalesTransaction", "SalesTransactionItem", "SalesTransactionItemDiscount"]
+      }
+    },
+    {
+      "name": "list-headers",
+      "method": "GET",
+      "path": "PosHeader",
+      "query": { "$top": "{top}", "$count": "true" },
+      "expect": { "status": 200, "json": [ { "path": "value", "exists": true } ] }
+    },
+    {
+      "name": "deep-create",
+      "method": "POST",
+      "path": "PosHeader",
+      "body": {
+        "DocumentType": "{docType}",
+        "SourceId": "{sourceId}",
+        "SourceType": "{sourceType}",
+        "ExtReferenceId": "API-TEST-{runId}",
+        "CountryID": "DE",
+        "ExportDate": "{today}",
+        "_Location": [
+          {
+            "LocationIdExt": "TEST-LOC",
+            "ExportDate": "{today}",
+            "_SalesTransaction": [
+              {
+                "CashierNumber": "1",
+                "TerminalId": "T1",
+                "LocationDate": "{today}",
+                "LocationTime": "10:15:00",
+                "OverAllAmount": 10.5,
+                "OverAllAmountCurrency": "EUR",
+                "_SalesTransactionItem": [
+                  {
+                    "MaterialExternalId": "TEST-MAT",
+                    "ItemCurrency": "EUR",
+                    "SalesPrice": 2.1,
+                    "PriceQuantity": 1,
+                    "PriceQuantityUnit": "L",
+                    "SalesQuantity": 5,
+                    "SalesQuantityUnit": "L",
+                    "SalesAmount": 10.5,
+                    "_SalesTransactionItemDiscount": [
+                      { "SurchargeTypeExt": "D1", "Amount": 0.5, "Currency": "EUR" }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expect": { "status": 201, "json": [ { "path": "PosHeader", "notEmpty": true } ] },
+      "capture": { "hdr": "PosHeader" }
+    },
+    {
+      "name": "read-back-deep",
+      "method": "GET",
+      "path": "PosHeader({hdr})",
+      "query": {
+        "$expand": "_Location($expand=_SalesTransaction($expand=_SalesTransactionItem($expand=_SalesTransactionItemDiscount)))"
+      },
+      "expect": {
+        "status": 200,
+        "json": [
+          { "path": "ExtReferenceId", "equals": "API-TEST-{runId}" },
+          { "path": "_Location.0._SalesTransaction.0._SalesTransactionItem.0._SalesTransactionItemDiscount", "minLength": 1 }
+        ]
+      }
+    }
+  ],
+  "cleanup": [
+    { "name": "delete-header", "method": "DELETE", "path": "PosHeader({hdr})", "expect": { "status": 204 } }
+  ]
+}
