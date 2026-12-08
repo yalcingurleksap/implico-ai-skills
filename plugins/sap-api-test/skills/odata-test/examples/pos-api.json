@@ -1,4 +1,5 @@
 {
+  "$schema": "../odata-test.schema.json",
   "name": "POS Web API (/ICO/RNWA_POSV4)",
   "system": "oid200",
   "service": "/sap/opu/odata4/ico/rnwa_posv4/srvd_a2x/ico/rnwa_pos/0001/",

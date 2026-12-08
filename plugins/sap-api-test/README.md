@@ -7,8 +7,11 @@ What it does:
 - Read and query: `$metadata`, entity sets, `$filter` / `$expand` / `$select`, single reads.
 - Create, update, delete: CSRF token, cookies and ETag (`If-Match`) are handled. Deep create through compositions works in one POST.
 - RAP actions and functions.
-- Checks per step (HTTP status, body text, JSON fields), values captured from one response and used in later steps, and cleanup steps that delete the test data.
+- Checks per step (HTTP status, response time, body text, JSON fields: equals, exact length, regex, type, number ranges), values captured from one response and used in later steps, and cleanup steps that delete the test data.
 - Writes only on systems that allow them, and Claude asks before every run that writes.
+- Test viewer: a Postman-like HTML page with every request and response of the run (URL, parameters, headers, JSON bodies, checks).
+- Run one file or a whole folder; reports as JSON, HTML and JUnit XML (CI, Jira/Xray).
+- Test files are checked before anything is sent (typos such as `minlength` are rejected), and VS Code completes and checks them through a JSON schema.
 
 ## Requirements
 
@@ -18,16 +21,24 @@ What it does:
 
 ## Set up your credentials
 
-Put them in your shell profile (`~/.bashrc`), never in a file in the repo:
+Once, in a file only you can read (never in the repo):
 
 ```bash
-export SAP_OID200_USER=<your user>
-export SAP_OID200_PASSWORD=<your password>
+mkdir -p ~/.config/sap-api-test
+cp <plugin>/skills/odata-test/credentials.env.example ~/.config/sap-api-test/credentials.env
+chmod 600 ~/.config/sap-api-test/credentials.env
+```
+
+Open the file in the editor and fill in your systems:
+
+```
+SAP_OID200_USER=<your user>
+SAP_OID200_PASSWORD=<your password>
 # same pattern for other systems: SAP_OID100_*, SAP_OKE200_*
 # or one pair for all systems: SAP_USER / SAP_PASSWORD
 ```
 
-Open a new terminal (or `source ~/.bashrc`) before you start Claude Code.
+Do not type the password into a shell command (it lands in the history). Variables exported in your shell still work and win over the file. The runner warns if the file can be read by other users.
 
 ## Use it with Claude Code
 
@@ -36,7 +47,9 @@ Open a new terminal (or `source ~/.bashrc`) before you start Claude Code.
 /sap-api-test:odata-test /ICO/RNWA_POSV4 oid200        # creates a test file from the service binding
 ```
 
-Claude shows the plan, runs the read steps, and asks before any create / update / delete / action.
+Claude shows the plan, runs the read steps, asks before any create / update / delete / action, and opens the test viewer (port 8790 in BAS: "Open in New Tab" or the Ports view).
+
+Or just ask in plain words, e.g. "run all API tests read-only" or "create an API test for /ICO/RNUI_XYZ_V4".
 
 ## Use it without Claude
 
@@ -49,9 +62,14 @@ python3 $R tests/api/pos-api.json --list               # show the plan, no netwo
 python3 $R tests/api/pos-api.json --read-only          # read steps only
 python3 $R tests/api/pos-api.json --allow-write        # all steps, incl. writes and cleanup
 python3 $R tests/api/pos-api.json --system oke200 --read-only
+python3 $R tests/api --read-only                       # all test files in the folder
+python3 $R tests/api/pos-api.json --read-only -v       # print every request and response
+python3 $R tests/api --read-only --html-out report.html --junit-out report.xml
 ```
 
-Exit codes: 0 all passed, 1 a step failed, 2 setup error, 3 write steps without `--allow-write` / `--read-only`.
+Open `report.html` in a browser to see every request and response. In BAS: `python3 -m http.server 8790 --bind 127.0.0.1` in the folder of the report, then open port 8790.
+
+Exit codes: 0 all passed, 1 a step failed, 2 setup error or invalid test file, 3 write steps without `--allow-write` / `--read-only`.
 
 ## Systems
 
@@ -66,6 +84,13 @@ Add or change profiles for yourself in `~/.config/sap-api-test/systems.json` (sa
 ## Test file format
 
 See `skills/odata-test/examples/pos-api.json` (POS Web API: read, deep create header → location → sales transaction → item → discount, read back, delete) and the "Test file format" section in `skills/odata-test/SKILL.md`.
+
+For completion and checks in VS Code, copy `skills/odata-test/odata-test.schema.json` to `tests/api/schema/` in your project and start each test file with `"$schema": "./schema/odata-test.schema.json"` (Claude does this when it creates a test file).
+
+## Changes
+
+- **1.1.0**: test viewer (HTML) with full request/response per step, credentials file `~/.config/sap-api-test/credentials.env`, folder runs with overview, JUnit XML and HTML reports, new checks (`length`, `matches`, `type`, `greaterThan`, `lessThan`, `notEquals`, `maxMs`), test file validation and JSON schema, `--verbose`, colored output with summary table, `auth: none` for destinations with their own credentials. Query values are sent with `%20` for spaces, so `"$filter": "A eq {x}"` works as written.
+- **1.0.0**: first version.
 
 ## Rules
 

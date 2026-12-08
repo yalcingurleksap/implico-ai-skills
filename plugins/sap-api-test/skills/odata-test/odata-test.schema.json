@@ -1,0 +1,305 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "odata-test.schema.json",
+  "title": "OData API test file (sap-api-test plugin)",
+  "description": "One file per OData service. Run with odata_test.py <file> --list (sap-api-test plugin, skill odata-test).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "system",
+    "service",
+    "steps"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "description": "Suite name, e.g. \"View Transaction (/ICO/RNUI_TRANSACTION_V4)\"."
+    },
+    "description": {
+      "type": "string",
+      "description": "What the suite covers."
+    },
+    "system": {
+      "type": "string",
+      "description": "System profile from systems.json (e.g. oid200). --system overrides it. Writes only on profiles with allowWrite: true.",
+      "examples": [
+        "oid200",
+        "oid100",
+        "oke200"
+      ]
+    },
+    "service": {
+      "type": "string",
+      "pattern": "^/sap/opu/odata4?/",
+      "description": "Service root, e.g. /sap/opu/odata4/ico/rnui_transaction_v4/srvd/ico/rnui_transaction/0001/ (UI: srvd, Web API: srvd_a2x).",
+      "examples": [
+        "/sap/opu/odata4/<ns>/<binding>/srvd/<ns>/<service definition>/0001/"
+      ]
+    },
+    "stopOnFailure": {
+      "type": "boolean",
+      "default": true,
+      "description": "Stop the steps after the first failure (cleanup still runs)."
+    },
+    "variables": {
+      "type": "object",
+      "description": "Start values for {var} placeholders. Built-in: {runId} = yyyymmddHHMMSS of the run.",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/step"
+      },
+      "minItems": 1
+    },
+    "cleanup": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/step"
+      },
+      "description": "Runs after the steps when a write step ran; delete everything the steps created."
+    }
+  },
+  "definitions": {
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "path"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "description": "Unique step name (used by --only)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Shown by --list --verbose."
+        },
+        "method": {
+          "enum": [
+            "GET",
+            "HEAD",
+            "POST",
+            "PATCH",
+            "PUT",
+            "MERGE",
+            "DELETE"
+          ],
+          "default": "GET",
+          "description": "POST/PATCH/PUT/MERGE/DELETE are write steps and need --allow-write."
+        },
+        "path": {
+          "type": "string",
+          "description": "Relative to 'service' (e.g. Transaction({trx})); starting with / = absolute server path. sap-client and sap-language are added.",
+          "examples": [
+            "$metadata",
+            "Entity({key})",
+            "Entity(Key='{key}',IsActiveEntity=false)",
+            "Entity({key})/com.sap.gateway.srvd.<srvd>.v0001.<Action>"
+          ]
+        },
+        "query": {
+          "type": "object",
+          "description": "Query options, written plainly (spaces are encoded as %20): {\"$filter\": \"PosHeader eq {hdr}\"}.",
+          "properties": {
+            "$filter": {
+              "type": "string"
+            },
+            "$select": {
+              "type": "string"
+            },
+            "$expand": {
+              "type": "string"
+            },
+            "$orderby": {
+              "type": "string"
+            },
+            "$top": {
+              "type": [
+                "string",
+                "integer"
+              ]
+            },
+            "$skip": {
+              "type": [
+                "string",
+                "integer"
+              ]
+            },
+            "$count": {
+              "type": [
+                "string",
+                "boolean"
+              ]
+            },
+            "$search": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          }
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Extra request headers, e.g. {\"If-Match\": \"{etag}\"}. CSRF and Authorization are handled by the runner."
+        },
+        "body": {
+          "description": "Request body (JSON). {var} placeholders are replaced."
+        },
+        "expect": {
+          "$ref": "#/definitions/expect"
+        },
+        "capture": {
+          "type": "object",
+          "description": "Store values for later steps: {var: \"value.0.Field\" | \"@etag\" | \"@header:Location\"}.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "expect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "description": "Expected HTTP status or list of allowed ones.",
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            }
+          ]
+        },
+        "maxMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Fail when the response takes longer (ms)."
+        },
+        "contains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Raw body must contain each string."
+        },
+        "notContains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Raw body must not contain any of the strings."
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Response header must contain the substring: {\"Content-Type\": \"json\"}."
+        },
+        "json": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/jsonCheck"
+          }
+        }
+      }
+    },
+    "jsonCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "description": "Checks one value of the JSON response. Without other checks it only has to exist.",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Dotted path, list index as number: value.0.TransactionNumber"
+        },
+        "exists": {
+          "type": "boolean",
+          "default": true,
+          "description": "false = the path must not exist."
+        },
+        "equals": {
+          "description": "Value must be equal (type-sensitive)."
+        },
+        "notEquals": {
+          "description": "Value must not be equal."
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Exact length of a list or string (e.g. number of rows in value)."
+        },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Minimum length of a list or string."
+        },
+        "notEmpty": {
+          "type": "boolean",
+          "description": "Value must not be null, \"\", [] or {}."
+        },
+        "matches": {
+          "type": "string",
+          "format": "regex",
+          "description": "Regular expression (search) on the value as text."
+        },
+        "type": {
+          "enum": [
+            "string",
+            "number",
+            "integer",
+            "boolean",
+            "array",
+            "object",
+            "null"
+          ]
+        },
+        "greaterThan": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "Numeric comparison (decimal strings are allowed)."
+        },
+        "lessThan": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "Numeric comparison (decimal strings are allowed)."
+        }
+      }
+    }
+  }
+}
