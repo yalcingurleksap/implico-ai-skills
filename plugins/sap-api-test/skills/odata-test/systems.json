@@ -3,6 +3,7 @@
     "oid100": {
       "description": "OID development client 100",
       "url": "http://OIDCLNT100.dest",
+      "directUrl": "https://ldcioid.devsys.net.sap:44300",
       "client": "100",
       "language": "EN",
       "allowWrite": false
@@ -10,6 +11,7 @@
     "oid200": {
       "description": "OID test client 200",
       "url": "http://OIDCLNT200.dest",
+      "directUrl": "https://ldcioid.devsys.net.sap:44300",
       "client": "200",
       "language": "EN",
       "allowWrite": true

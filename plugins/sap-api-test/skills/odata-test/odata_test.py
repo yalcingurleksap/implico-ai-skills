@@ -20,6 +20,9 @@ other file: --env-file PATH or $SAP_API_TEST_ENV_FILE):
   SAP_<NAME>_USER / SAP_<NAME>_PASSWORD   e.g. SAP_OID200_USER
   SAP_USER / SAP_PASSWORD                 fallback for all systems
   SAP_<NAME>_URL                          optional URL override
+BAS destinations (http://<DEST>.dest) work only in SAP Business Application Studio.
+Elsewhere (e.g. VS Code on a laptop) the runner uses the profile's "directUrl";
+SAP_API_TEST_BAS=1/0 overrides the BAS detection.
   SAP_<NAME>_AUTH=none                    send no Authorization header (BAS destination with
                                           its own credentials; also "auth": "none" in the profile)
   SAP_<NAME>_INSECURE=1                   do not verify the TLS certificate
@@ -79,12 +82,28 @@ JSON_KEYS = {"path", "exists", "equals", "notEquals", "minLength", "length", "no
 METHODS = {"GET", "HEAD"} | WRITE_METHODS
 JSON_TYPES = {"string": str, "boolean": bool, "array": list, "object": dict, "null": type(None)}
 
-SETUP_HINT = f"""Set up the credentials once in a file that only you can read:
-  mkdir -p {CONFIG_DIR}
-  cp {HERE}/credentials.env.example {DEFAULT_ENV_FILE}
-  chmod 600 {DEFAULT_ENV_FILE}
-Then fill in the lines for your systems in the editor, e.g. SAP_OID200_USER=... and SAP_OID200_PASSWORD=...
-(do not echo the password in the shell, it lands in the history)."""
+IN_BAS = (os.environ.get("SAP_API_TEST_BAS") == "1" or
+          (os.environ.get("SAP_API_TEST_BAS") != "0" and bool(os.environ.get("WS_BASE_URL") or os.environ.get("H2O_URL"))))
+
+
+def setup_hint():
+    example = os.path.join(HERE, "credentials.env.example")
+    if os.name == "nt":
+        cmds = f'  mkdir "{CONFIG_DIR}"\n  copy "{example}" "{DEFAULT_ENV_FILE}"'
+    else:
+        cmds = f"  mkdir -p {CONFIG_DIR}\n  cp {example} {DEFAULT_ENV_FILE}\n  chmod 600 {DEFAULT_ENV_FILE}"
+    return ("Set up the credentials once in a file that only you can read:\n" + cmds +
+            "\nThen fill in the lines for your systems in the editor, e.g. SAP_OID200_USER=... and "
+            "SAP_OID200_PASSWORD=...\n(do not type the password into a shell command, it lands in the history).")
+
+
+if os.name == "nt":
+    os.system("")                      # switches the Windows console to ANSI escape codes (colors)
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(errors="replace")   # cp1252 consoles: no crash on characters they cannot show
+    except (AttributeError, ValueError):
+        pass
 
 USE_COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
 COLORS = {"PASS": "32", "FAIL": "31", "SKIP": "33", "WRITE": "35", "dim": "2", "bold": "1"}
@@ -221,7 +240,7 @@ def validate(suite):
 def load_env_file(path):
     """KEY=VALUE lines ('export ' prefix and quotes allowed). Shell variables win over the file."""
     mode = os.stat(path).st_mode
-    if mode & (stat.S_IRWXG | stat.S_IRWXO):
+    if os.name != "nt" and mode & (stat.S_IRWXG | stat.S_IRWXO):   # Windows has no Unix permission bits
         warn(f"{path} can be read by other users; run: chmod 600 {path}")
     with open(path, encoding="utf-8") as f:
         for n, line in enumerate(f, 1):
@@ -267,19 +286,29 @@ def load_credentials(env_file_arg):
     return None
 
 
+def is_destination(url):
+    return (urllib.parse.urlsplit(url).hostname or "").endswith(".dest")
+
+
 def connection(sys_name, prof):
-    """Connection settings of one system; returns (conn, error)."""
+    """Connection settings of one system; returns (conn, error, error_is_about_credentials)."""
     up = sys_name.upper()
     auth = (os.environ.get(f"SAP_{up}_AUTH") or prof.get("auth") or "basic").lower()
     if auth not in ("basic", "none"):
-        return None, f"{sys_name}: auth must be 'basic' or 'none', not {auth!r}"
+        return None, f"{sys_name}: auth must be 'basic' or 'none', not {auth!r}", False
     user = os.environ.get(f"SAP_{up}_USER") or os.environ.get("SAP_USER")
     password = os.environ.get(f"SAP_{up}_PASSWORD") or os.environ.get("SAP_PASSWORD")
     if auth == "basic" and not (user and password):
-        return None, f"{sys_name}: set SAP_{up}_USER and SAP_{up}_PASSWORD (or SAP_USER / SAP_PASSWORD)"
+        return None, f"{sys_name}: set SAP_{up}_USER and SAP_{up}_PASSWORD (or SAP_USER / SAP_PASSWORD)", True
     base = (os.environ.get(f"SAP_{up}_URL") or prof.get("url") or "").rstrip("/")
     if not base:
-        return None, f"{sys_name}: no url in the profile and SAP_{up}_URL not set"
+        return None, f"{sys_name}: no url in the profile and SAP_{up}_URL not set", False
+    if not os.environ.get(f"SAP_{up}_URL") and is_destination(base) and not IN_BAS:
+        if not prof.get("directUrl"):
+            return None, (f"{sys_name}: {base} is a BAS destination and works only in SAP Business Application "
+                          f"Studio; set SAP_{up}_URL to the system's host, e.g. https://host:port "
+                          f"(in the credentials file or the shell), or add \"directUrl\" to the profile"), False
+        base = prof["directUrl"].rstrip("/")
     return {
         "system": sys_name,
         "base": base,
@@ -288,7 +317,7 @@ def connection(sys_name, prof):
         "insecure": bool(prof.get("insecure")) or os.environ.get(f"SAP_{up}_INSECURE") == "1",
         "auth": "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode() if auth == "basic" else None,
         "user": user if auth == "basic" else None,
-    }, None
+    }, None, False
 
 
 # ---------------------------------------------------------------- client
@@ -476,6 +505,17 @@ def capture(step, headers, text, variables):
 
 
 # ---------------------------------------------------------------- run
+def network_hint(e):
+    """Add the likely fix to network and TLS errors."""
+    text = str(e)
+    if "CERTIFICATE_VERIFY_FAILED" in text:
+        return text + " (the company CA is not trusted by this Python; install it, or set SAP_<NAME>_INSECURE=1)"
+    if isinstance(e, (urllib.error.URLError, OSError)) and not isinstance(e, urllib.error.HTTPError):
+        where = "BAS destination / proxy" if IN_BAS else "VPN or company network"
+        return text + f" (host not reachable: check the {where} and the URL)"
+    return text
+
+
 def run_suite(plan, conn, args):
     suite, steps, cleanup = plan["suite"], plan["steps"], plan["cleanup"]
     cl = Client(conn, suite["service"])
@@ -529,6 +569,7 @@ def run_suite(plan, conn, args):
                 cl.fetch_csrf(args.verbose)
                 status, rh, text, ms = cl.send(method, path, query, headers, body, args.verbose)
         except Exception as e:  # network / TLS / CSRF
+            e = network_hint(e)
             record("FAIL", phase, step, method, path, f": {e}", errors=[str(e)],
                    request={"method": method, "url": cl.url(path, query), "headers": mask(headers or {}), "body": body},
                    expect=expect)
@@ -940,9 +981,14 @@ def main():
 
     systems = load_systems()
     if args.systems:
+        where = "BAS" if IN_BAS else "outside BAS"
+        print(f"Running {where}; URL = the one used here (SAP_<NAME>_URL wins).")
         for name, p in sorted(systems.items()):
             w = "write" if p.get("allowWrite") else "read-only"
-            print(f"{name:10} {p.get('url', '?'):28} client {p.get('client', '-'):4} {w:9} {p.get('description', '')}")
+            url = os.environ.get(f"SAP_{name.upper()}_URL") or p.get("url", "?")
+            if not os.environ.get(f"SAP_{name.upper()}_URL") and is_destination(url) and not IN_BAS:
+                url = p.get("directUrl") or f"{url} (BAS only: set SAP_{name.upper()}_URL)"
+            print(f"{name:10} {url:40} client {p.get('client', '-'):4} {w:9} {p.get('description', '')}")
         return 0
     if not args.files:
         ap.error("test file or folder missing")
@@ -998,15 +1044,17 @@ def main():
         return 3
 
     env_file = load_credentials(args.env_file)
-    conns, missing = {}, []
+    conns, missing, config = {}, [], []
     for name in sorted({p["system"] for p in plans}):
-        conn, err = connection(name, systems[name])
+        conn, err, about_credentials = connection(name, systems[name])
         if err:
-            missing.append(err)
+            (missing if about_credentials else config).append(err)
         conns[name] = conn
+    if config:
+        die("connection settings:\n  - " + "\n  - ".join(config + missing))
     if missing:
         where = f"credentials file {env_file}" if env_file else f"no credentials file at {DEFAULT_ENV_FILE}"
-        die("missing credentials (" + where + "):\n  - " + "\n  - ".join(missing) + "\n" + SETUP_HINT)
+        die("missing credentials (" + where + "):\n  - " + "\n  - ".join(missing) + "\n" + setup_hint())
 
     started = time.strftime("%Y-%m-%d %H:%M:%S")
     if env_file:

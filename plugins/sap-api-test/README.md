@@ -13,11 +13,22 @@ What it does:
 - Run one file or a whole folder; reports as JSON, HTML and JUnit XML (CI, Jira/Xray).
 - Test files are checked before anything is sent (typos such as `minlength` are rejected), and VS Code completes and checks them through a JSON schema.
 
+## Install
+
+```
+/plugin marketplace add https://github.com/yalcingurleksap/implico-ai-skills.git
+/plugin install sap-api-test@implico-sap
+```
+
+Send the two lines one after the other, not together. In the VS Code extension `/plugin` is not available; use the terminal instead (see the [main README](../../README.md#install)). Newer Claude Code versions also accept one line: `/plugin install sap-api-test --marketplace yalcingurleksap/implico-ai-skills`.
+
 ## Requirements
 
-- SAP Business Application Studio with the destinations `OIDCLNT100`, `OIDCLNT200` and `OKECLNT200` in your subaccount. The OID/OKE hosts are not reachable from BAS directly; ask the BTP subaccount admin if a destination is missing.
+- Python 3 (no extra packages). Windows: install from python.org with "Add python.exe to PATH", or `winget install Python.Python.3.12`.
 - Your own SAP user with authorization for the service in the target client.
-- Python 3 (no extra packages).
+- A way to reach the system:
+  - **SAP Business Application Studio:** the destinations `OIDCLNT100`, `OIDCLNT200` and `OKECLNT200` in your subaccount. The OID/OKE hosts are not reachable from BAS directly; ask the BTP subaccount admin if a destination is missing.
+  - **VS Code on your computer:** company network or VPN. The runner notices that it is not in BAS and uses the direct host of the profile (`directUrl`, OID: `https://ldcioid.devsys.net.sap:44300`). For systems without `directUrl` (OKE) put `SAP_OKE200_URL=https://<host>:<port>` into your credentials file.
 
 ## Set up your credentials
 
@@ -38,7 +49,17 @@ SAP_OID200_PASSWORD=<your password>
 # or one pair for all systems: SAP_USER / SAP_PASSWORD
 ```
 
-Do not type the password into a shell command (it lands in the history). Variables exported in your shell still work and win over the file. The runner warns if the file can be read by other users.
+On Windows (PowerShell):
+
+```powershell
+mkdir "$env:USERPROFILE\.config\sap-api-test"
+copy "<plugin>\skills\odata-test\credentials.env.example" "$env:USERPROFILE\.config\sap-api-test\credentials.env"
+notepad "$env:USERPROFILE\.config\sap-api-test\credentials.env"
+```
+
+If the credentials are missing, the runner prints these commands with the full paths of your machine.
+
+Do not type the password into a shell command (it lands in the history). Variables exported in your shell still work and win over the file. On Linux and macOS the runner warns if the file can be read by other users.
 
 ## Use it with Claude Code
 
@@ -67,7 +88,9 @@ python3 $R tests/api/pos-api.json --read-only -v       # print every request and
 python3 $R tests/api --read-only --html-out report.html --junit-out report.xml
 ```
 
-Open `report.html` in a browser to see every request and response. In BAS: `python3 -m http.server 8790 --bind 127.0.0.1` in the folder of the report, then open port 8790.
+Open `report.html` in a browser to see every request and response (on your computer: double-click it). In BAS: `python3 -m http.server 8790 --bind 127.0.0.1` in the folder of the report, then open port 8790.
+
+On Windows use `py -3` instead of `python3` if `python3` is not found.
 
 Exit codes: 0 all passed, 1 a step failed, 2 setup error or invalid test file, 3 write steps without `--allow-write` / `--read-only`.
 
@@ -89,6 +112,7 @@ For completion and checks in VS Code, copy `skills/odata-test/odata-test.schema.
 
 ## Changes
 
+- **1.1.1**: works in VS Code on Windows, macOS and Linux outside BAS: direct host (`directUrl`) when BAS destinations are not available, Windows setup commands, no false permission warning on Windows, colors and safe output in the Windows console, hints for unreachable hosts and certificate errors, clearer error for missing URLs. `--systems` shows the URL used on the current machine.
 - **1.1.0**: test viewer (HTML) with full request/response per step, credentials file `~/.config/sap-api-test/credentials.env`, folder runs with overview, JUnit XML and HTML reports, new checks (`length`, `matches`, `type`, `greaterThan`, `lessThan`, `notEquals`, `maxMs`), test file validation and JSON schema, `--verbose`, colored output with summary table, `auth: none` for destinations with their own credentials. Query values are sent with `%20` for spaces, so `"$filter": "A eq {x}"` works as written.
 - **1.0.0**: first version.
 

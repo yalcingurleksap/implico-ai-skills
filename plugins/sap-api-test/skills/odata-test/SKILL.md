@@ -6,7 +6,7 @@ argument-hint: "<test file or service binding> [system, e.g. oid200]"
 
 # OData API tests on Implico SAP systems
 
-Runner: `python3 "${CLAUDE_SKILL_DIR}/odata_test.py"` (Python 3, standard library only). Test files: `tests/api/<app>.json` in the user's workspace, one file per service.
+Runner: `python3 "${CLAUDE_SKILL_DIR}/odata_test.py"` (Python 3, standard library only). On Windows, if `python3` is missing or opens the Microsoft Store, use `py -3` (or `python`). If no Python 3 is installed, tell the user to install it (python.org, "Add python.exe to PATH"; or `winget install Python.Python.3.12`). Test files: `tests/api/<app>.json` in the user's workspace, one file per service.
 
 ## Systems
 Profiles are in `${CLAUDE_SKILL_DIR}/systems.json` and can be extended in `~/.config/sap-api-test/systems.json` (same format). Show them with `python3 "${CLAUDE_SKILL_DIR}/odata_test.py" --systems`.
@@ -17,8 +17,10 @@ Profiles are in `${CLAUDE_SKILL_DIR}/systems.json` and can be extended in `~/.co
 | `oid200` | BAS destination `OIDCLNT200` | 200 | yes, with confirmation |
 | `oke200` | BAS destination `OKECLNT200` | 200 | no |
 
-- From SAP Business Application Studio, the systems are reachable only through the destinations (`http://<DEST>.dest`, through the BAS proxy). The direct hosts (e.g. `https://ldcioid.devsys.net.sap:44300`) are not reachable from BAS.
-- Outside BAS, the user sets `SAP_<SYSTEM>_URL` to the direct host.
+- **In SAP Business Application Studio** the systems are reachable only through the destinations (`http://<DEST>.dest`, through the BAS proxy). The direct hosts (e.g. `https://ldcioid.devsys.net.sap:44300`) are not reachable from BAS.
+- **Outside BAS** (VS Code on a laptop) destinations do not exist. The runner detects that (no `WS_BASE_URL` / `H2O_URL`; override with `SAP_API_TEST_BAS=1/0`) and uses the profile's `directUrl` (OID: `https://ldcioid.devsys.net.sap:44300`). That needs the company network or VPN. A profile without `directUrl` (OKE) needs `SAP_<SYSTEM>_URL` in the credentials file; ask the user for the host.
+- `--systems` shows the URL that is used on the current machine.
+- Network errors come with a hint: "host not reachable" → VPN / company network (outside BAS) or destination (BAS); `CERTIFICATE_VERIFY_FAILED` → the company CA is not trusted by this Python; `SAP_<SYSTEM>_INSECURE=1` is the quick workaround, tell the user it switches off certificate checks.
 
 ## Hard rules
 - **Only OData data.** Never change code, objects, customizing or transports through this skill.
@@ -40,6 +42,12 @@ Profiles are in `${CLAUDE_SKILL_DIR}/systems.json` and can be extended in `~/.co
    cp "${CLAUDE_SKILL_DIR}/credentials.env.example" ~/.config/sap-api-test/credentials.env
    chmod 600 ~/.config/sap-api-test/credentials.env
    ```
+   On Windows (PowerShell or cmd; the file is in the user profile, which only they can read):
+   ```
+   mkdir "%USERPROFILE%\.config\sap-api-test"
+   copy "<skill dir>\credentials.env.example" "%USERPROFILE%\.config\sap-api-test\credentials.env"
+   ```
+   (in PowerShell use `$env:USERPROFILE` instead of `%USERPROFILE%`; the runner prints the exact commands with full paths when the credentials are missing).
    Then they fill in the lines of their systems in the editor. The runner warns if the file is readable by others and prints which file, system, URL and user it uses at the start (check that line on a 401).
 4. `SAP_<SYSTEM>_AUTH=none` (or `"auth": "none"` in a profile) sends no Authorization header, for a BAS destination that adds the credentials itself.
 
@@ -100,7 +108,7 @@ Profiles are in `${CLAUDE_SKILL_DIR}/systems.json` and can be extended in `~/.co
 1. `python3 "${CLAUDE_SKILL_DIR}/odata_test.py" <file> --list` → show the plan (system, steps, write steps). With write steps use `--list --verbose`: it prints query, headers and body, which the user must see before confirming.
 2. No write steps → run without flags. Write steps → on a read-only system use `--read-only`; on a write system ask (AskUserQuestion: "Run with writes" / "Read-only" / "Cancel"), then `--allow-write` or `--read-only`.
 3. All suites at once: pass the folder, e.g. `odata_test.py tests/api --read-only` (all `*.json` in it, sorted; `*.schema.json` and subfolders are ignored; each file runs on its own system). It ends with an overview table. `--only` works with one file only. Ask for write confirmation over the write steps of all files together.
-4. Always add `--json-out <scratchpad>/viewer/last-run.json --html-out <scratchpad>/viewer/index.html`. The HTML file is the **test viewer**, a Postman-like page: steps on the left; Request / Response / Checks tabs with URL, query parameters, headers, pretty JSON bodies, expected checks and captured variables; filter, search, arrow keys. Every executed step keeps its full request and response (bodies up to 200,000 characters; Authorization and CSRF token masked, cookies dropped); skipped write steps show the planned request. To open it in BAS, serve only that folder in the background, `python3 -m http.server 8790 --bind 127.0.0.1 --directory <scratchpad>/viewer` (skip if it already runs; the page shows the newest run after a reload), and tell the user to open port 8790 (BAS popup "Open in New Tab", or the Ports view). On request also `--junit-out <path>.xml` (CI, Jira/Xray import).
+4. Always add `--json-out <scratchpad>/viewer/last-run.json --html-out <scratchpad>/viewer/index.html`. The HTML file is the **test viewer**, a Postman-like page: steps on the left; Request / Response / Checks tabs with URL, query parameters, headers, pretty JSON bodies, expected checks and captured variables; filter, search, arrow keys. Every executed step keeps its full request and response (bodies up to 200,000 characters; Authorization and CSRF token masked, cookies dropped); skipped write steps show the planned request. Outside BAS give the user the full path of `index.html` to open in the browser (or open it: Windows `start "" "<path>"`, macOS `open "<path>"`, Linux `xdg-open "<path>"`). To open it in BAS, serve only that folder in the background, `python3 -m http.server 8790 --bind 127.0.0.1 --directory <scratchpad>/viewer` (skip if it already runs; the page shows the newest run after a reload), and tell the user to open port 8790 (BAS popup "Open in New Tab", or the Ports view). On request also `--junit-out <path>.xml` (CI, Jira/Xray import).
 5. A step fails and the cause is unclear → rerun that step (plus the steps that capture its variables) with `--only ... --verbose`.
 6. If the user wants to see the created data in the app: `--only <create step>,<read step> --allow-write --no-cleanup`, then give them the key and offer to delete it later.
 7. Exit 0 = all passed, 1 = a step failed, 2 = setup error or invalid test file (also: writes on a read-only system), 3 = write steps without a flag.
