@@ -1,0 +1,7 @@
+{
+  "name": "app-analysis",
+  "version": "1.0.0",
+  "description": "Analyze SAP UI5/Fiori BSP apps (Fiori elements V2/V4, freestyle, classic BSP) read-only and write a technical specification a newcomer can understand - front end, live OData service, RAP/Gateway/CDS backend, authorization, data origin, findings - with rendered diagrams.",
+  "author": { "name": "Implico SAP Product Delivery" },
+  "keywords": ["sap", "fiori", "ui5", "bsp", "rap", "analysis", "specification", "documentation"]
+}
