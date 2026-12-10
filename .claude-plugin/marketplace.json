@@ -1,13 +1,21 @@
 {
   "name": "implico-sap",
   "description": "Claude Code plugins of the Implico SAP Product Delivery team",
-  "owner": { "name": "Implico SAP Product Delivery" },
+  "owner": {
+    "name": "Implico SAP Product Delivery"
+  },
   "plugins": [
     {
       "name": "sap-api-test",
       "source": "./plugins/sap-api-test",
       "description": "OData API tests for OID / OKE from JSON test files (Postman replacement)",
       "version": "1.1.1"
+    },
+    {
+      "name": "app-analysis",
+      "source": "./plugins/app-analysis",
+      "description": "Read-only analysis of SAP UI5/Fiori BSP apps into a technical specification with diagrams",
+      "version": "1.0.0"
     }
   ]
 }

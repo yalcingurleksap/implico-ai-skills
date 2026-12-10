@@ -5,6 +5,7 @@ Claude Code plugin marketplace of the Implico SAP Product Delivery team.
 | Plugin | What it does |
 |---|---|
 | [`sap-api-test`](plugins/sap-api-test/README.md) | OData API tests for OID / OKE from JSON test files (Postman replacement) |
+| [`app-analysis`](plugins/app-analysis/README.md) | Read-only analysis of SAP UI5/Fiori BSP apps into a technical specification with diagrams (uses the `sap-api-test` profiles) |
 
 ## Install
 
