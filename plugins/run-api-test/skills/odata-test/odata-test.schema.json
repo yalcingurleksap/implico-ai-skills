@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "odata-test.schema.json",
-  "title": "OData API test file (sap-api-test plugin)",
-  "description": "One file per OData service. Run with odata_test.py <file> --list (sap-api-test plugin, skill odata-test).",
+  "title": "OData API test file (run-api-test plugin)",
+  "description": "One file per OData service. Run with odata_test.py <file> --list (run-api-test plugin, skill odata-test).",
   "type": "object",
   "additionalProperties": false,
   "required": [

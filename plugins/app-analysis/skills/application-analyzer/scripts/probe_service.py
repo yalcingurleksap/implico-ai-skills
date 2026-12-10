@@ -9,7 +9,7 @@ Collects what a specification needs and writes it as JSON + raw files:
     aliases resolved (SAP__UI.LineItem -> UI.LineItem)
   - optional: row count and a few sample rows of one entity set (user fields removed)
 
-Connection: same as fetch_bsp.py (sap-api-test profiles, BAS destination via Cloud Connector,
+Connection: same as fetch_bsp.py (run-api-test profiles, BAS destination via Cloud Connector,
 credentials from ~/.config/sap-api-test/credentials.env at run time, never printed).
 
 Usage:

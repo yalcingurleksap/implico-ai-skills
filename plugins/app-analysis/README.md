@@ -20,12 +20,12 @@ Supported apps: Fiori elements V4 (RAP), Fiori elements V2 (Gateway/SEGW, CDS), 
 /plugin install app-analysis@implico-sap
 ```
 
-Send the two lines one after the other. In the VS Code extension use the terminal instead (see the [main README](../../README.md#install)). Install `sap-api-test@implico-sap` as well – this plugin uses its system profiles and credentials file.
+Send the two lines one after the other. In the VS Code extension use the terminal instead (see the [main README](../../README.md#install)). Install `run-api-test@implico-sap` as well – this plugin uses its system profiles and credentials file.
 
 ## Requirements
 
 - Python 3 and Node.js (BAS has both).
-- The `sap-api-test` setup: credentials in `~/.config/sap-api-test/credentials.env` (`SAP_OID200_USER`, `SAP_OID200_PASSWORD`, …) and a reachable system – in SAP Business Application Studio through the destinations `OIDCLNT100`, `OIDCLNT200`, `OKECLNT200`.
+- The `run-api-test` setup: credentials in `~/.config/sap-api-test/credentials.env` (`SAP_OID200_USER`, `SAP_OID200_PASSWORD`, …) and a reachable system – in SAP Business Application Studio through the destinations `OIDCLNT100`, `OIDCLNT200`, `OKECLNT200`.
 - For the backend part: SAP read tools in Claude Code (e.g. the OID MCP server). Without them the specification covers the front end and the live service only and marks the backend as unknown.
 - Diagrams: the first rendering installs Mermaid CLI, Chrome libraries and fonts into a scratch folder (no root needed; Claude asks first).
 

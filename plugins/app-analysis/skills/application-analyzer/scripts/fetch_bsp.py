@@ -2,8 +2,8 @@
 """Download the source of a UI5/Fiori BSP application through a BTP destination
 (Cloud Connector) or a direct URL - GET requests only, nothing is written to SAP.
 
-Standard library only. Connection settings follow the sap-api-test plugin:
-  system profiles  systems.json of the sap-api-test plugin, ~/.config/sap-api-test/systems.json
+Standard library only. Connection settings follow the run-api-test plugin:
+  system profiles  systems.json of the run-api-test plugin, ~/.config/sap-api-test/systems.json
   credentials      SAP_<SYSTEM>_USER / SAP_<SYSTEM>_PASSWORD (fallback SAP_USER / SAP_PASSWORD)
                    from the shell or ~/.config/sap-api-test/credentials.env (read at run time,
                    never printed); SAP_<SYSTEM>_AUTH=none for a destination that adds credentials
@@ -71,8 +71,12 @@ def load_env_file(path):
 
 def load_systems():
     systems = {}
-    files = sorted(glob.glob(os.path.expanduser(
-        "~/.claude/plugins/cache/*/sap-api-test/*/skills/odata-test/systems.json")))[-1:]
+    files = []
+    for plugin in ("run-api-test", "sap-api-test"):   # sap-api-test = name before 2.0.0
+        files = sorted(glob.glob(os.path.expanduser(
+            f"~/.claude/plugins/cache/*/{plugin}/*/skills/odata-test/systems.json")))[-1:]
+        if files:
+            break
     files += [os.path.join(CONFIG_DIR, "systems.json"), os.environ.get("SAP_API_TEST_SYSTEMS") or ""]
     for path in files:
         if path and os.path.isfile(path):
@@ -237,7 +241,7 @@ def save(out_dir, rel, data, written):
 
 def main():
     ap = argparse.ArgumentParser(description="Download UI5 BSP source via destination (GET only)")
-    ap.add_argument("--system", help="sap-api-test profile, e.g. oid200")
+    ap.add_argument("--system", help="run-api-test profile, e.g. oid200")
     ap.add_argument("--dest", help="BAS destination name, e.g. OIDCLNT200 (Cloud Connector)")
     ap.add_argument("--url", help="direct base URL https://host:port")
     ap.add_argument("--client", help="sap-client (overrides the profile)")

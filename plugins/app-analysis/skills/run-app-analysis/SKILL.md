@@ -10,7 +10,7 @@ Drives the **analysis pipeline** that produces `analysis/<BSP>/README.md` (techn
 ## Prerequisites (checked in this container)
 - SAP Business Application Studio (destinations `http://<DEST>.dest` only work there), Node 24, Python 3.13, `apt-get` + `dpkg-deb`.
 - Skill `application-analyzer` from the same plugin (scripts `fetch_bsp.py`, `inventory.py`, `probe_service.py`, `diagrams.py`); found automatically next to this skill.
-- Plugin `sap-api-test` for the system profiles (`OID200` → destination `OIDCLNT200`).
+- Plugin `run-api-test` for the system profiles (`OID200` → destination `OIDCLNT200`).
 - SAP credentials in `~/.config/sap-api-test/credentials.env` (`SAP_OID200_USER`, `SAP_OID200_PASSWORD`; the user maintains it – never read or print it).
 - Headless Chrome in `~/.cache/puppeteer/chrome-headless-shell/` (was present here).
 
@@ -54,7 +54,7 @@ There is no test suite. `smoke` on DS_OPENINGHOUR1 (RAP V4) and the single steps
 - **`mmdc` runs with cwd = tools folder**: relative `.mmd` paths failed with `Input file … doesn't exist` (fixed: render uses absolute paths).
 - **Draft-enabled RAP entities** (key `IsActiveEntity`): `$count` without a filter returns HTTP 400; `probe_service.py` now adds `IsActiveEntity eq true` automatically (`auto_filter` in probe.json).
 - **Parameterized V2 entity sets**: `…(p_month=…,p_year=…)/Set/$count` returns HTTP 500; the probe counts with `$inlinecount=allpages` instead.
-- **Destination vs. profile**: credentials are keyed by the sap-api-test profile (`OID200`), not the destination name; `fetch_bsp.py --dest OIDCLNT200` maps it via the profile URL.
+- **Destination vs. profile**: credentials are keyed by the run-api-test profile (`OID200`), not the destination name; `fetch_bsp.py --dest OIDCLNT200` maps it via the profile URL.
 - `/UI5/ABAP_REPOSITORY_SRV` is not active in client 200 (403 `/IWFND/MED/170`); `fetch_bsp.py` uses the ADT file store instead (BSP apps are cross-client).
 - **`*.dest` hosts resolve only through the BAS proxy** (`HTTP_PROXY=http://127.0.0.1:8887`, set in every BAS terminal). A process started with a cleaned environment (`env -i …`) gets `Name or service not known` – keep `HTTP(S)_PROXY`, `NO_PROXY`, `WS_BASE_URL` and `H2O_URL`.
 - `python3` comes from asdf shims: with a stripped environment it fails with `unknown command: python3. Perhaps you have to reshim?` – use a normal or login shell (`bash -l`).

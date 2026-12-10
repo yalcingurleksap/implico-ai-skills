@@ -691,7 +691,7 @@ All access was **read-only**; nothing was changed in SAP.
 | Source | How | Used for |
 |---|---|---|
 | UI5 app files (`manifest.json`, `Component.ts`, `annotations/annotation.xml`, `i18n`) | BTP destination `OIDCLNT200` (Cloud Connector), ADT file store, skill `application-analyzer` / `fetch_bsp.py` | Screen structure, service URL, navigation |
-| Live `$metadata` and sample records | OData GET, client 200, `sap-api-test` runner (`--read-only`) | Screen fields, labels, buttons, examples, record count |
+| Live `$metadata` and sample records | OData GET, client 200, `run-api-test` runner (`--read-only`) | Screen fields, labels, buttons, examples, record count |
 | Backend code (BDEF, CDS, ABAP classes) | OID MCP read tools (code is client-independent) | Rules, checks, actions, authorization |
 | Message texts, number range intervals, day abbreviations | Table reads (T100, NRIV, `/ico/rn_wdnr`), client 100 | Sections 10 and 13 |
 | `OpeningHours-Extensibility.md` | This repository | Custom field extensibility |

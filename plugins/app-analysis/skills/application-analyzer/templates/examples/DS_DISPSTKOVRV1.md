@@ -550,7 +550,7 @@ All access was **read-only**; nothing was changed in SAP.
 | Source | How | Used for |
 |---|---|---|
 | UI5 app files (`manifest.json`, `ListReportExt-dbg.controller.js`, `CustomFilter.fragment.xml`, `i18n`, `localService`) | BTP destination `OIDCLNT200` (Cloud Connector), ADT file store, skill `application-analyzer` / `fetch_bsp.py` | Screen, filters, front-end logic |
-| Live `$metadata` (English) and annotation model | OData GET, client 200, `sap-api-test` runner (`--read-only`) | Labels, columns, filters, value helps |
+| Live `$metadata` (English) and annotation model | OData GET, client 200, `run-api-test` runner (`--read-only`) | Labels, columns, filters, value helps |
 | Sample data, November 2026 | OData GET, client 200, `$top=5`, detail and sums mode | Examples, row counts, findings F5, F10, F11 |
 | CDS views, DCL, Gateway classes | OID MCP read tools; DCL source via table `ACMDCLSRC` | Data logic, authorization, sums mode |
 | Table `/ICO/MOC_WK` definition | OID MCP `get_table` | Customizing |

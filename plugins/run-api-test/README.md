@@ -1,4 +1,6 @@
-# sap-api-test
+# run-api-test
+
+_Called `sap-api-test` before 2.0.0._
 
 OData API tests for the Implico SAP systems OID and OKE, run by Claude Code or from the terminal. It replaces Postman collections with JSON test files that live in the project repo (`tests/api/*.json`).
 
@@ -17,10 +19,10 @@ What it does:
 
 ```
 /plugin marketplace add https://github.com/yalcingurleksap/implico-ai-skills.git
-/plugin install sap-api-test@implico-sap
+/plugin install run-api-test@implico-sap
 ```
 
-Send the two lines one after the other, not together. In the VS Code extension `/plugin` is not available; use the terminal instead (see the [main README](../../README.md#install)). Newer Claude Code versions also accept one line: `/plugin install sap-api-test --marketplace yalcingurleksap/implico-ai-skills`.
+Send the two lines one after the other, not together. In the VS Code extension `/plugin` is not available; use the terminal instead (see the [main README](../../README.md#install)). Newer Claude Code versions also accept one line: `/plugin install run-api-test --marketplace yalcingurleksap/implico-ai-skills`.
 
 ## Requirements
 
@@ -64,8 +66,8 @@ Do not type the password into a shell command (it lands in the history). Variabl
 ## Use it with Claude Code
 
 ```
-/sap-api-test:odata-test tests/api/pos-api.json
-/sap-api-test:odata-test /ICO/RNWA_POSV4 oid200        # creates a test file from the service binding
+/run-api-test:odata-test tests/api/pos-api.json
+/run-api-test:odata-test /ICO/RNWA_POSV4 oid200        # creates a test file from the service binding
 ```
 
 Claude shows the plan, runs the read steps, asks before any create / update / delete / action, and opens the test viewer (port 8790 in BAS: "Open in New Tab" or the Ports view).
@@ -77,7 +79,7 @@ Or just ask in plain words, e.g. "run all API tests read-only" or "create an API
 The runner is a plain Python script inside the plugin (`skills/odata-test/odata_test.py`):
 
 ```bash
-R=~/.claude/plugins/.../sap-api-test/skills/odata-test/odata_test.py   # or the path in your clone of this repo
+R=~/.claude/plugins/.../run-api-test/skills/odata-test/odata_test.py   # or the path in your clone of this repo
 python3 $R --systems                                   # list the system profiles
 python3 $R tests/api/pos-api.json --list               # show the plan, no network call
 python3 $R tests/api/pos-api.json --read-only          # read steps only
@@ -112,6 +114,7 @@ For completion and checks in VS Code, copy `skills/odata-test/odata-test.schema.
 
 ## Changes
 
+- **2.0.0**: renamed from `sap-api-test` to `run-api-test` (skill command `/run-api-test:odata-test`). Nothing else changed: the credentials file and personal profiles stay in `~/.config/sap-api-test/` and the `SAP_API_TEST_*` variables keep their names. To switch: `claude plugin uninstall sap-api-test@implico-sap`, `claude plugin marketplace update implico-sap`, `claude plugin install run-api-test@implico-sap`.
 - **1.1.1**: works in VS Code on Windows, macOS and Linux outside BAS: direct host (`directUrl`) when BAS destinations are not available, Windows setup commands, no false permission warning on Windows, colors and safe output in the Windows console, hints for unreachable hosts and certificate errors, clearer error for missing URLs. `--systems` shows the URL used on the current machine.
 - **1.1.0**: test viewer (HTML) with full request/response per step, credentials file `~/.config/sap-api-test/credentials.env`, folder runs with overview, JUnit XML and HTML reports, new checks (`length`, `matches`, `type`, `greaterThan`, `lessThan`, `notEquals`, `maxMs`), test file validation and JSON schema, `--verbose`, colored output with summary table, `auth: none` for destinations with their own credentials. Query values are sent with `%20` for spaces, so `"$filter": "A eq {x}"` works as written.
 - **1.0.0**: first version.
